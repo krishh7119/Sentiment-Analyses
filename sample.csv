@@ -1,0 +1,11 @@
+text,date,sentiment,score,category
+Delivery was so late,2026-12-01,negative,-0.62,Delivery
+Support never replied,2026-12-01,negative,-0.71,Customer support
+Charged me twice,2026-12-02,negative,-0.55,Billing
+Love the new app,2026-12-02,positive,0.80,
+Great quality product,2026-12-03,positive,0.74,
+Package stuck for 6 days,2026-12-03,negative,-0.66,Delivery
+Just placed an order,2026-12-04,neutral,0.00,
+Refund still pending,2026-12-04,negative,-0.58,Billing
+App keeps crashing,2026-12-05,negative,-0.69,App bugs
+Fast delivery thanks,2026-12-05,positive,0.77,
