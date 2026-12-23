@@ -1,17 +1,12 @@
 import pandas as pd
-import re
 import nltk
 from nltk.tokenize import word_tokenize
-nltk.download('punkt_tab')
 from nltk.corpus import stopwords
-nltk.download('stopwords')
 from nltk.stem import WordNetLemmatizer
-nltk.download('wordnet')
-nltk.download('omw-1.4')
 from nltk import pos_tag
 from nltk.corpus import wordnet
-nltk.download('averaged_perceptron_tagger_eng')
-
+import matplotlib.pyplot as plt
+import contractions
 
 file_path = "data/raw/sentiment140/training.1600000.processed.noemoticon.csv"
 columns = ["sentiment", "id", "date", "query", "user", "text"]
@@ -31,16 +26,21 @@ df["text"] = df["text"].str.lower()
 support_df["text"] = support_df["text"].str.lower()
 
 
+df["text"] = df["text"].apply(contractions.fix)
+support_df["text"] = support_df["text"].apply(contractions.fix)
+
+
 df["text"] = df["text"].str.replace(r"http\S+|www\.\S+", "", regex=True)
 support_df["text"] = support_df["text"].str.replace(r"http\S+|www\.\S+", "", regex=True)
 
 
-df["text"] = df["text"].str.replace(r"\s+", " ", regex=True).str.strip()
-support_df["text"] = support_df["text"].str.replace(r"\s+", " ", regex=True).str.strip()
+
+df["text"] = df["text"].str.replace(r"[^\w\s#@!?]", " ", regex=True)
+support_df["text"] = support_df["text"].str.replace(r"[^\w\s#@!?]", " ", regex=True)
 
 
-df["text"] = df["text"].str.replace(r"[^\w\s#@!?]", "", regex=True)
-support_df["text"] = support_df["text"].str.replace(r"[^\w\s#@!?]", "", regex=True)
+df["text"] = df["text"].str.replace(r"@\w+", "", regex=True)
+support_df["text"] = support_df["text"].str.replace(r"@\w+", "", regex=True)
 
 
 df["tokens"] = df["text"].apply(word_tokenize)
@@ -66,54 +66,55 @@ df["tokens"] = df["tokens"].apply(remove_stopwords)
 support_df["tokens"] = support_df["tokens"].apply(remove_stopwords)
 
 
-def get_wordnet_pos(word):
-    tag = pos_tag([word])[0][1]
-
-    if tag.startswith('J'):
-        return wordnet.ADJ
-    elif tag.startswith('V'):
-        return wordnet.VERB
-    elif tag.startswith('N'):
-        return wordnet.NOUN
-    elif tag.startswith('R'):
-        return wordnet.ADV
-    else:
-        return wordnet.NOUN
-
-
 
 lemmatizer = WordNetLemmatizer()
 
 def lemmatize_tokens(tokens):
+
+    tagged_words = pos_tag(tokens)
+
     lemmatized_tokens = []
 
-    for word in tokens:
-        pos = get_wordnet_pos(word)
+    for word, tag in tagged_words:
+
+        if tag.startswith('J'):
+            pos = wordnet.ADJ
+
+        elif tag.startswith('V'):
+            pos = wordnet.VERB
+
+        elif tag.startswith('N'):
+            pos = wordnet.NOUN
+
+        elif tag.startswith('R'):
+            pos = wordnet.ADV
+
+        else:
+            pos = wordnet.NOUN
+
         lemmatized_word = lemmatizer.lemmatize(word, pos)
+
         lemmatized_tokens.append(lemmatized_word)
 
     return lemmatized_tokens
+
 
 
 df["tokens"] = df["tokens"].apply(lemmatize_tokens)
 support_df["tokens"] = support_df["tokens"].apply(lemmatize_tokens)
 
 
+sentiment_counts = df["sentiment"].value_counts().sort_index()
 
-print("\nDataset Shape:")
-print(df.shape)
-print(support_df.shape)
+plt.figure(figsize=(7, 5))
 
+plt.bar(
+    ["Negative", "Positive"],
+    sentiment_counts.values
+)
 
+plt.title("Sentiment Distribution")
+plt.xlabel("Sentiment")
+plt.ylabel("Number of Tweets")
 
-print("\nSentiment Distribution:")
-print(df["sentiment"].value_counts())
-print(support_df["inbound"].value_counts())
-
-print("\nMissing Tokens:")
-print(df["tokens"].isnull().sum())
-print(support_df["tokens"].isnull().sum())
-
-print("\nProcessed Tweets:")
-print(df[["text", "tokens"]].head(5).to_string(index=False))
-print(support_df[["text", "tokens"]].head(5).to_string(index=False))
+plt.show()
